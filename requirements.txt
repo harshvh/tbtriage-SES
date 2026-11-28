@@ -1,0 +1,12 @@
+# Python dependencies for code/04_final_models.py
+# Pinned to the versions the revised Table 2 and Tables S4-S5 were produced with.
+# Python 3.13.9
+#
+#   pip install -r requirements.txt
+#   python code/04_final_models.py
+
+numpy==2.3.5
+pandas==2.3.3
+pyreadstat==1.3.6
+scipy==1.16.3
+statsmodels==0.14.5
