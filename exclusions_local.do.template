@@ -1,0 +1,73 @@
+********************************************************************************
+*  exclusions_local.do.template
+*
+*  TEMPLATE ONLY. The real exclusions_local.do is not distributed because it
+*  contains direct participant identifiers, which the trial's ethics approvals
+*  do not permit releasing.
+*
+*  To reproduce the pipeline you need the restricted dataset AND a local copy
+*  of this file with the real identifiers filled in. Both are available on the
+*  request route described in the manuscript's Data Availability Statement.
+*
+*  Copy this file to code/exclusions_local.do and replace every placeholder.
+*  Identifier formats in the source data:
+*      record_id       "NN-NNN"        e.g. "00-000"
+*      subject_id      "TBT-N-XXNNNL"  e.g. "TBT-0-AA000A"
+*      subjectidman_1  "PCF-N-XXNNN"   e.g. "PCF-0-AA000"
+*
+*  01_cleaning.do includes this file once, near the top, and then calls each
+*  program at the point in the pipeline where it belongs. The program names
+*  and their order must not change. A program whose body you leave empty
+*  simply applies no exclusion, which will NOT reproduce the published counts.
+*
+*  How many identifiers each program carries in the real file, and why, is
+*  recorded in docs/exclusions.md.
+********************************************************************************
+
+* Flag ACF TB-negative participants who could not be reached for the
+*   household questionnaire, so they can be compared with those who were.
+*   Creates: unreach (1 = not reached, 0 = reached-but-ineligible).
+capture program drop ses_flag_unreachable
+program define ses_flag_unreachable
+    gen unreach = 1 if record_id == "00-000" | record_id == "00-001" /* ...18 identifiers in the real file... */ | subject_id == "TBT-0-AA000A"
+    replace unreach = 0 if hhqtneligyn == 2 & d1curr != .
+end
+
+* Drop participants excluded from this analysis: additional TB-negatives,
+*   Xpert Ultra trace-only records and PCF records not in the final sample.
+capture program drop ses_drop_excluded
+program define ses_drop_excluded
+    drop if record_id == "00-000" | record_id == "00-001" /* ...30 identifiers in the real file... */ | subject_id == "TBT-0-AA000A"
+    drop if subjectidman_1 == "PCF-0-AA000" /* ...7 identifiers in the real file... */
+end
+
+* One participant agreed to the household questionnaire and refused the
+*   following day; recode their questionnaire status to 97 (refused).
+capture program drop ses_fix_questionnaire_status
+program define ses_fix_questionnaire_status
+    replace hhqtnyn = 97 if subject_id == "TBT-0-AA000A"
+end
+
+* Manual corrections to the computed International Wealth Index.
+*   Ten participants had a recoverable asset response recomputed by hand;
+*   four were set to missing as internally inconsistent or incomputable.
+capture program drop ses_override_iwi
+program define ses_override_iwi
+    replace iwi = 00.00 if subject_id == "TBT-0-AA000A"
+    * ...10 value corrections and 4 set-to-missing in the real file...
+    replace iwi = .     if subject_id == "TBT-0-AA000B"
+end
+
+* Two participants reported a loan repayment amount without a repayment
+*   count; set the count to 1.
+capture program drop ses_fix_loan_payments
+program define ses_fix_loan_payments
+    replace d56loanpayno = 1 if subject_id == "TBT-0-AA000A" | subject_id == "TBT-0-AA000B"
+end
+
+* Drop one participant who should not have been in the full analysis set.
+capture program drop ses_drop_post_fas
+program define ses_drop_post_fas
+    count if subject_id == "TBT-0-AA000A"
+    drop if subject_id == "TBT-0-AA000A"
+end
